@@ -3,7 +3,7 @@ name: Update Checker
 on:
   schedule:
     # 每天 UTC 时间 18:00 (北京时间凌晨 2:00) 检查一次更新
-    - cron: '0 18 * * *'
+    # cron: '0 18 * * *'
   workflow_dispatch: # 允许手动触发检查
 
 jobs:
