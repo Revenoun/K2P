@@ -13,8 +13,8 @@ jobs:
       - name: Get Commit Hash
         id: getHash
         run: |
-          # 获取 ImmortalWrt 最新 commit hash
-          git clone --depth 1 -b openwrt-24.10 https://github.com/immortalwrt/immortalwrt.git openwrt
+          # 获取 coolsnowwolf/lede 最新 commit hash
+          git clone --depth 1 -b master https://github.com/coolsnowwolf/lede.git openwrt
           cd openwrt
           echo "commitHash=$(git rev-parse HEAD)" >> $GITHUB_OUTPUT
 
@@ -35,4 +35,4 @@ jobs:
         uses: peter-evans/repository-dispatch@main
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
-          event-type: ImmortalWrt_Update
+          event-type: LEDE_Update
