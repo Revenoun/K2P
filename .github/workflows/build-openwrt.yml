@@ -1,4 +1,4 @@
-name: Build ImmortalWrt for K2P
+name: Build openwrt for K2P
 
 on:
   workflow_dispatch:
