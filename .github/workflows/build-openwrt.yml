@@ -76,10 +76,16 @@ jobs:
       - name: Compile the firmware
         run: |
           cd openwrt
-          sudo fallocate -l 2G /swapfile
-          sudo chmod 600 /swapfile
-          sudo mkswap /swapfile
-          sudo swapon /swapfile
+          if ! swapon --show=NAME --noheadings 2>/dev/null | grep -qx /swapfile; then
+            sudo swapoff -a || true
+            sudo rm -f /swapfile
+            sudo fallocate -l 2G /swapfile 2>/dev/null \
+              || sudo dd if=/dev/zero of=/swapfile bs=1M count=2048 2>/dev/null \
+              || true
+            sudo chmod 600 /swapfile 2>/dev/null || true
+            sudo mkswap /swapfile 2>/dev/null || true
+            sudo swapon /swapfile 2>/dev/null || echo "swap 不可用，继续编译"
+          fi
           make -j2 || make -j1 V=s
 
       - name: Upload firmware artifact
