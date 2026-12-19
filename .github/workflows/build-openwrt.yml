@@ -106,6 +106,5 @@ jobs:
             - 提交: ${{ github.sha }}
           files: |
             openwrt/bin/targets/ramips/mt7621/*.bin
-            openwrt/bin/targets/ramips/mt7621/*.itb
           fail_on_unmatched_files: true
           draft: false
