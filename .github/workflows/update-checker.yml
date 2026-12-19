@@ -1,38 +1,37 @@
 name: Update Checker
 
 on:
-  workflow_dispatch: # 允许手动触发检查
+  workflow_dispatch: # 仅手动触发
 
 jobs:
   check:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@main
+        uses: actions/checkout@v4
 
       - name: Get Commit Hash
         id: getHash
         run: |
-          # 获取 coolsnowwolf/lede 最新 commit hash
           git clone --depth 1 -b master https://github.com/coolsnowwolf/lede.git openwrt
           cd openwrt
           echo "commitHash=$(git rev-parse HEAD)" >> $GITHUB_OUTPUT
 
       - name: Compare Commit Hash
         id: cacheHash
-        uses: actions/cache@main
+        uses: actions/cache@v4
         with:
           path: .commitHash
           key: HEAD-${{ steps.getHash.outputs.commitHash }}
 
       - name: Save New Commit Hash
         if: steps.cacheHash.outputs.cache-hit != 'true'
-        run: |
-          echo ${{ steps.getHash.outputs.commitHash }} | tee .commitHash
+        run: echo "${{ steps.getHash.outputs.commitHash }}" > .commitHash
 
       - name: Trigger build
         if: steps.cacheHash.outputs.cache-hit != 'true'
-        uses: peter-evans/repository-dispatch@main
+        uses: peter-evans/repository-dispatch@v3
         with:
-          token: ${{ secrets.GITHUB_TOKEN }}
+          token: ${{ secrets.PAT }}
           event-type: LEDE_Update
+          client-payload: '{"commit": "${{ steps.getHash.outputs.commitHash }}"}'
