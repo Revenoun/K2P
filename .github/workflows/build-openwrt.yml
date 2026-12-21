@@ -2,6 +2,8 @@ name: Build openwrt for K2P
 
 on:
   workflow_dispatch:
+  repository_dispatch:
+    types: [LEDE_Update]          # 接上 Update Checker 的 repository-dispatch 事件
 
 permissions:
   contents: write
@@ -33,6 +35,14 @@ jobs:
             patch pkgconf subversion swig texinfo uglifyjs upx-ucl xmlto xxd
           sudo timedatectl set-timezone "Asia/Shanghai" || \
             sudo ln -sf /usr/share/zoneinfo/Asia/Shanghai /etc/localtime
+
+      - name: Cache ccache
+        uses: actions/cache@v4
+        with:
+          path: ~/.ccache
+          key: ccache-${{ github.run_number }}
+          restore-keys: |
+            ccache-
 
       - name: Clone source code
         run: |
@@ -71,14 +81,13 @@ jobs:
           cd openwrt
           make defconfig
           grep -q 'CONFIG_TARGET_ramips_mt7621_DEVICE_phicomm_k2p=y' .config || { echo "错误：K2P 目标未选中"; exit 1; }
-          make download -j8 || make download -j1 V=s
+          make download -j$(nproc) || make download -j1 V=s
 
       - name: Compile the firmware
         run: |
           cd openwrt
-          if ! swapon --show=NAME --noheadings 2>/dev/null | grep -qx /swapfile; then
-            sudo swapoff -a || true
-            sudo rm -f /swapfile
+          # 仅在系统完全无 swap 时创建（K2P 一般不需要，保留作为保险）
+          if [ -z "$(swapon --show --noheadings 2>/dev/null)" ]; then
             sudo fallocate -l 2G /swapfile 2>/dev/null \
               || sudo dd if=/dev/zero of=/swapfile bs=1M count=2048 2>/dev/null \
               || true
@@ -86,7 +95,7 @@ jobs:
             sudo mkswap /swapfile 2>/dev/null || true
             sudo swapon /swapfile 2>/dev/null || echo "swap 不可用，继续编译"
           fi
-          make -j2 || make -j1 V=s
+          make -j$(nproc) || make -j1 V=s
 
       - name: Upload firmware artifact
         uses: actions/upload-artifact@v4
@@ -100,11 +109,14 @@ jobs:
           tag_name: k2p-${{ github.run_number }}
           name: OpenWrt K2P ${{ github.run_number }}
           body: |
-            自动构建的 OpenWrt K2P 固件（基于 LEDE 源码）
+            自动构建的 OpenWrt K2P 固件（基于 immortalwrt 源码）
             - 分支: ${{ env.REPO_BRANCH }}
             - 设备: phicomm_k2p
             - 提交: ${{ github.sha }}
+            ${{ github.event_name == 'repository_dispatch' && format('上游提交: {0}', github.event.client_payload.commit) || '' }}
           files: |
             openwrt/bin/targets/ramips/mt7621/*.bin
-          fail_on_unmatched_files: true
+            openwrt/bin/targets/ramips/mt7621/sha256sums
+            openwrt/bin/targets/ramips/mt7621/*.manifest
+          fail_on_unmatched_files: false
           draft: false
