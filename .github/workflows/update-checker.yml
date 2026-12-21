@@ -1,21 +1,26 @@
 name: Update Checker
 
 on:
-  workflow_dispatch: # 仅手动触发
+  schedule:
+    - cron: '0 */6 * * *' # 每 6 小时检查一次
+  workflow_dispatch: # 也支持手动触发
+
+permissions:
+  contents: read
+
+concurrency:
+  group: update-checker
+  cancel-in-progress: false
 
 jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
       - name: Get Commit Hash
         id: getHash
         run: |
-          git clone --depth 1 -b master https://github.com/coolsnowwolf/lede.git openwrt
-          cd openwrt
-          echo "commitHash=$(git rev-parse HEAD)" >> $GITHUB_OUTPUT
+          HASH=$(git ls-remote https://github.com/immortalwrt/immortalwrt.git master | awk '{print $1}')
+          echo "commitHash=$HASH" >> "$GITHUB_OUTPUT"
 
       - name: Compare Commit Hash
         id: cacheHash
@@ -34,4 +39,4 @@ jobs:
         with:
           token: ${{ secrets.PAT }}
           event-type: LEDE_Update
-          client-payload: '{"commit": "${{ steps.getHash.outputs.commitHash }}"}'
+          client-payload: ${{ toJSON(format('{{"commit":"{0}"}}', steps.getHash.outputs.commitHash)) }}
