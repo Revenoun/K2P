@@ -2,7 +2,7 @@ name: Update Checker
 
 on:
   schedule:
-    - cron: '0 */72 * * *' # 每 72 小时检查一次
+    - cron: '0 */168 * * *' # 每168小时检查一次
   workflow_dispatch: # 也支持手动触发
 
 permissions:
