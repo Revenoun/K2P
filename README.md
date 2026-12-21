@@ -1,6 +1,6 @@
-# lede for K2P (MT7621)
+# immortwrt for K2P (MT7621)
 
-- 源码：lede (openwrt-24.10)
+- 源码：immortwrt 
 - 目标设备：phicomm-k2p
 - 默认IP：192.168.2.1
 - 硬件限制：16MB Flash (注意控制固件体积)
