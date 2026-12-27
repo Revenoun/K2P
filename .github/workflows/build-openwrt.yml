@@ -14,6 +14,8 @@ env:
   CONFIG_FILE: .config
   DIY_P1_SH: diy-part1.sh
   DIY_P2_SH: diy-part2.sh
+  TZ: Asia/Shanghai          # 日志时间更直观
+  UPLOAD_FIRMWARE: true      # 视你的上传逻辑而定
 
 jobs:
   build:
