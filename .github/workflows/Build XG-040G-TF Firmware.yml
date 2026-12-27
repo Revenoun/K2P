@@ -2,9 +2,11 @@ name: Build XG-040G-TF Firmware
 
 on:
   workflow_dispatch:
+
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout CI Repo
         uses: actions/checkout@v4
@@ -15,37 +17,26 @@ jobs:
           sudo apt-get install -y build-essential flex bison libssl-dev libelf-dev \
             python3 python3-pip unzip rsync file wget git curl
 
-      - name: Clone Source (ImmortalWrt / PonWrt)
+      - name: Clone Source
         run: |
-          # 根据所选 CI 仓库的上游源码进行克隆
-          # 示例：使用 chkdsk228 维护的 ImmortalWrt 分支
           git clone --depth=1 --single-branch \
-            https://github.com/chkdsk228/ImmortalWrt-for-Gemtek-brightspeed.git openwrt
-          cd openwrt
-          git checkout $(git describe --tags --abbrev=0) 2>/dev/null || true
-
-      - name: Prepare Config
-        run: |
-          cd openwrt
-          # 复制 CI 仓库中的 040g.config 作为基础配置
-          cp $GITHUB_WORKSPACE/040g.config .config
-          # 针对 XG-040G-TF (UBI) 确保目标设备正确
-          sed -i 's/CONFIG_TARGET_airoha_an7581_DEVICE_.*=y/# &/' .config
-          echo 'CONFIG_TARGET_airoha_an7581_DEVICE_nokia_xg-040g-tf-ubi=y' >> .config
-          # 启用 NPU 固件（参考 chkdsk228 的修复）
-          echo 'CONFIG_PACKAGE_airoha-en7581-npu-firmware=y' >> .config
-          # 启用 PON 相关包（参考 huangdj520 的 PON 流）
-          echo 'CONFIG_PACKAGE_kmod-airoha-xpon=y' >> .config
-          echo 'CONFIG_PACKAGE_kmod-airoha-pon-frontend=y' >> .config
-          echo 'CONFIG_PACKAGE_airoha-ponctl=y' >> .config
-          echo 'CONFIG_PACKAGE_luci-app-pon=y' >> .config
-          make defconfig
+            https://github.com/naoki66/ImmortalWrt-for-Gemtek-brightspeed.git openwrt
 
       - name: Update Feeds
         run: |
           cd openwrt
           ./scripts/feeds update -a
           ./scripts/feeds install -a
+
+      - name: Prepare Config
+        run: |
+          cd openwrt
+          # 使用仓库自带的 XG-040G-TF 种子配置
+          cp 040-tf.config .config
+          # 补全配置（种子文件不会被 defconfig 改写）
+          make defconfig
+          # 在 defconfig 之后写入构建版本信息，避免被默认值覆盖
+          bash scripts/set-build-version.sh .config
 
       - name: Download Sources
         run: |
