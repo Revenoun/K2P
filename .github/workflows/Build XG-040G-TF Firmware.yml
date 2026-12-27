@@ -2,9 +2,6 @@ name: Build XG-040G-TF Firmware
 
 on:
   workflow_dispatch:
-  schedule:
-    - cron: '0 21 * * *'  # 每天北京时间 5 点自动编译
-
 jobs:
   build:
     runs-on: ubuntu-latest
